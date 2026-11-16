@@ -2,8 +2,6 @@
 
 [简体中文](README.md) · [English](README.en.md) · [npm 包](https://www.npmjs.com/package/dsh-database)
 
-> **0.1.5 候选说明**：本页及使用指南包含尚未发布的连接界面改动，截图为早期开发预览。npm 当前发布版为 **0.1.4**，新建时需显式选择安全方式，首次提问引导也不同；安装发布版后请以 [0.1.4 使用指南](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md) 为准。主面板、选择菜单、反馈和刷新等改进见 [更新日志](CHANGELOG.md)，尚未通过 npm 安装交付。
-
 **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 数据库插件：让 Agent 按会话授权探索数据结构并执行只读查询。**
 
 通过 Web 界面管理连接，让 Agent 先了解表或集合的结构，再回答数据问题。支持 **MySQL、MariaDB、PostgreSQL、SQL Server、Oracle 和 MongoDB**。连接默认关闭 Agent 访问，可按会话授权，也可仅开放结构发现。
@@ -14,7 +12,7 @@
 
 ![新建数据库连接：类型、连接名称、地址、身份认证与高级设置](docs/assets/connection-manager.jpg)
 
-[查看配置原图](https://github.com/blkpne/dsh-database/raw/refs/heads/main/docs/assets/connection-manager.jpg) · 未发布开发预览，不含真实凭据。
+[查看配置原图](https://github.com/blkpne/dsh-database/raw/refs/heads/main/docs/assets/connection-manager.jpg) · 新建连接默认表单，未填写凭据。
 
 ## 能做什么
 

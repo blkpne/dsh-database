@@ -2,8 +2,6 @@
 
 [简体中文](README.md) · [English](README.en.md) · [npm package](https://www.npmjs.com/package/dsh-database)
 
-> **0.1.5 candidate**: this page and the usage guide include unreleased connection UI changes; the screenshot is an earlier development preview. The current npm release is **0.1.4**, which requires an explicit security choice for new connections and has a different starter guide. When using the npm release, follow the [0.1.4 usage guide](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md). Main-panel, selector, feedback, and refresh improvements are listed in the [changelog](CHANGELOG.md) and are not delivered by the npm install command yet.
-
 **A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) database plugin for session-authorized schema discovery and read-only queries.**
 
 Manage connections in DSH Web and let an agent inspect tables or collections before answering questions about your data. Supports **MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and MongoDB**. Agent access is off by default; you can restrict it to selected sessions or allow schema discovery without data queries.
@@ -14,7 +12,7 @@ Source: [blkpne/dsh-database](https://github.com/blkpne/dsh-database). npm packa
 
 ![New database connection with engine, name, address, authentication, and advanced settings](docs/assets/connection-manager.jpg)
 
-[View the full-size screenshot](https://github.com/blkpne/dsh-database/raw/refs/heads/main/docs/assets/connection-manager.jpg). This unreleased development preview contains no real credentials. The screenshot shows the Chinese UI labels used in the steps below.
+[View the full-size screenshot](https://github.com/blkpne/dsh-database/raw/refs/heads/main/docs/assets/connection-manager.jpg). The new-connection form contains no credentials. The screenshot shows the Chinese UI labels used in the steps below.
 
 ## What it does
 
