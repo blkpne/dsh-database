@@ -43,7 +43,11 @@ export function ConnectionForm({
               *
             </span>
           </span>
-          <select value={draft.engine} onChange={(e) => change('engine', e.target.value as Engine)}>
+          <select
+            className="dshdb-select-compact"
+            value={draft.engine}
+            onChange={(e) => change('engine', e.target.value as Engine)}
+          >
             {Object.entries(engines).map(([value, engine]) => (
               <option key={value} value={value}>
                 {engine.label}
@@ -176,6 +180,7 @@ export function ConnectionForm({
         {current?.hasPassword && (
           <select
             id="dshdb-password-mode"
+            className="dshdb-select-compact"
             value={draft.passwordMode}
             aria-describedby="dshdb-password-help"
             onChange={(e) => change('passwordMode', e.target.value as Draft['passwordMode'])}
@@ -260,6 +265,7 @@ export function ConnectionForm({
           </label>
           <select
             id="dshdb-security"
+            className="dshdb-select-security"
             required
             aria-describedby="dshdb-security-help"
             value={draft.tls ? 'tls' : 'plaintext'}

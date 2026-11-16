@@ -36,14 +36,49 @@ function find(node, predicate) {
     if (match) return match;
   }
 }
-function harness(writeResponse, { clean = false, existing = false } = {}) {
+function harness(
+  writeResponse,
+  { clean = false, existing = false, view = 'settings', listResponse } = {},
+) {
   let hooks = [],
     cursor = 0,
     layouts = [],
     effects = [],
     changed = false,
     tree;
-  let connections = [];
+  let connections = [],
+    listRequests = 0,
+    formResets = 0,
+    stateUpdates = 0;
+  class Element {
+    isConnected = true;
+    visible = true;
+    disabled = false;
+    focus() {
+      document.activeElement = this;
+    }
+    matches(selector) {
+      return selector === ':disabled' && this.disabled;
+    }
+    contains() {
+      return true;
+    }
+    getClientRects() {
+      return this.visible ? [{}] : [];
+    }
+  }
+  const document = { activeElement: null };
+  const refreshFocus = new Element();
+  const headingFocus = new Element();
+  const pickerFocus = Object.assign(new Element(), { tagName: 'SELECT' });
+  const controlFocus = new Map();
+  const formElement = Object.assign(new Element(), {
+    reset() {
+      formResets++;
+    },
+    reportValidity: () => true,
+    querySelector: () => undefined,
+  });
   const fakeReact = {
     useState(init) {
       const i = cursor++;
@@ -51,6 +86,7 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
       return [
         hooks[i],
         (v) => {
+          stateUpdates++;
           const next = typeof v === 'function' ? v(hooks[i]) : v;
           if (next !== hooks[i]) changed = true;
           hooks[i] = next;
@@ -83,9 +119,9 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
     require: (name) => (name === 'react' ? fakeReact : require(name)),
     AbortController,
     AbortSignal,
-    HTMLElement: class {},
+    HTMLElement: Element,
     HTMLDetailsElement: class {},
-    document: { activeElement: null },
+    document,
     requestAnimationFrame: (fn) => {
       fn();
       return 1;
@@ -93,11 +129,15 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
     cancelAnimationFrame() {},
     fetch: async (_url, options) => {
       const body = JSON.parse(options.body);
-      return body.action === 'list'
-        ? response({ ok: true, connections })
-        : writeResponse(body, (next) => {
-            connections = next;
-          });
+      if (body.action === 'list') {
+        listRequests++;
+        return listResponse
+          ? listResponse(connections, listRequests)
+          : response({ ok: true, connections });
+      }
+      return writeResponse(body, (next) => {
+        connections = next;
+      });
     },
   });
   const { Manager, PanelSession, emptyDraft, toDraft } = module.exports;
@@ -117,9 +157,11 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
     connections,
     selected: existing ? record.id : undefined,
     draft: clean
-      ? emptyDraft()
+      ? existing
+        ? toDraft(record)
+        : emptyDraft()
       : { ...(existing ? toDraft(record) : emptyDraft()), name: 'Draft', user: 'reader' },
-    view: 'settings',
+    view,
     policyOpen: true,
     dirty: !clean,
     conflict: false,
@@ -133,6 +175,11 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
       cursor = 0;
       layouts = [];
       tree = Manager({ session });
+      const form = find(tree, (n) => n.type === 'form');
+      if (form?.ref) form.ref.current = formElement;
+      const heading = find(tree, (n) => n.type === 'h2' && n.ref);
+      if (heading) heading.ref.current = headingFocus;
+      if (tree.ref) tree.ref.current = new Element();
       layouts.forEach((fn) => fn());
       const batch = effects;
       effects = [];
@@ -148,6 +195,65 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
     record,
     render,
     settle,
+    get listRequests() {
+      return listRequests;
+    },
+    get formResets() {
+      return formResets;
+    },
+    get stateUpdates() {
+      return stateUpdates;
+    },
+    get refreshHasFocus() {
+      return document.activeElement === refreshFocus;
+    },
+    get headingHasFocus() {
+      return document.activeElement === headingFocus;
+    },
+    get pickerHasFocus() {
+      return document.activeElement === pickerFocus;
+    },
+    controlHasFocus(label) {
+      return document.activeElement === controlFocus.get(label);
+    },
+    setControlDisabled(label, disabled) {
+      controlFocus.get(label).disabled = disabled;
+    },
+    setRefreshVisible(visible) {
+      refreshFocus.visible = visible;
+    },
+    moveFocusAway() {
+      document.activeElement = new Element();
+    },
+    setConnections(next) {
+      connections = next;
+    },
+    setListResponse(next) {
+      listResponse = next;
+    },
+    checkBanner: () => find(tree, (n) => n.props?.className?.startsWith('dshdb-check-banner')),
+    confirmation: () => find(tree, (n) => n.type === 'dialog'),
+    connectionPicker: () => find(tree, (n) => n.props?.id === 'dshdb-connection-select'),
+    startPickerNavigation(value, temporaryFocusTag) {
+      const temporaryFocus = Object.assign(new Element(), { tagName: temporaryFocusTag });
+      document.activeElement = temporaryFocus;
+      this.connectionPicker().props.onChange({
+        target: { value },
+        currentTarget: pickerFocus,
+      });
+      render();
+      // A native option is no longer a focus target once its picker closes.
+      // Model the observed BODY focus separately from the stable event currentTarget.
+      if (temporaryFocusTag === 'OPTION') {
+        temporaryFocus.isConnected = false;
+        temporaryFocus.visible = false;
+      }
+      document.activeElement = Object.assign(new Element(), { tagName: 'BODY' });
+    },
+    change(key, value) {
+      find(tree, (n) => n.type?.name === 'ConnectionForm').props.change(key, value);
+      render();
+    },
     saveDisabled: () =>
       find(tree, (n) => n.type === 'button' && n.props.type === 'submit').props.disabled,
     control: (label) =>
@@ -156,6 +262,21 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
         (n) =>
           n.type === 'button' && (n.props['aria-label'] === label || n.props.children === label),
       ),
+    clickControl(label, { loseFocusBeforeEffects = false } = {}) {
+      let origin = controlFocus.get(label);
+      if (!origin) {
+        origin = Object.assign(new Element(), { tagName: 'BUTTON' });
+        controlFocus.set(label, origin);
+      }
+      document.activeElement = origin;
+      this.control(label).props.onClick({ currentTarget: origin });
+      if (loseFocusBeforeEffects) {
+        // The DOM commit disables the original button before the confirmation effect runs.
+        origin.disabled = true;
+        document.activeElement = Object.assign(new Element(), { tagName: 'BODY' });
+      }
+      render();
+    },
     async mount() {
       render();
       await settle();
@@ -165,12 +286,33 @@ function harness(writeResponse, { clean = false, existing = false } = {}) {
       render();
       await settle();
     },
+    startCheck() {
+      find(tree, (n) => n.type === 'button' && n.props.children === '测试连接').props.onClick();
+      render();
+    },
+    async check() {
+      this.startCheck();
+      await settle();
+    },
+    startRefresh() {
+      const control = this.control('刷新连接列表');
+      document.activeElement = refreshFocus;
+      control.props.onClick();
+      render();
+    },
+    async refresh() {
+      this.startRefresh();
+      await settle();
+    },
     async remount() {
       for (const hook of hooks) hook?.cleanup?.();
       hooks = [];
       effects = [];
       render();
       await settle();
+    },
+    unmount() {
+      for (const hook of hooks) hook?.cleanup?.();
     },
   };
 }
@@ -278,12 +420,500 @@ test('unconfirmed removal disables its confirmation but keeps cancel available',
     { existing: true },
   );
   await h.mount();
-  h.control('删除连接').props.onClick();
-  h.render();
+  h.clickControl('删除连接');
   h.control('确认删除').props.onClick();
   h.render();
   await h.settle();
   assert.equal(h.session.read().conflict, true);
   assert.equal(h.control('确认删除').props.disabled, true);
   assert.equal(h.control('取消').props.disabled, false);
+});
+
+const successfulCheck = (body) => {
+  assert.equal(body.action, 'test', 'refresh must not write or probe a database');
+  return response({ ok: true, result: { rows: [[1]] } });
+};
+const bannerState = (h) => h.checkBanner()?.props.className;
+const draftJSON = (h) => JSON.stringify(h.session.read().draft);
+function assertConnectionLabel(h, expected, disabled = false) {
+  const picker = h.connectionPicker();
+  const trigger = find(picker, (n) => n.type === 'button');
+  const displayed = find(trigger, (n) => n.type === 'span');
+  const selectedOption = find(
+    picker,
+    (n) => n.type === 'option' && n.props.value === picker.props.value,
+  );
+  assert.equal(picker.props.value, h.session.read().selected ?? '');
+  assert.ok(selectedOption, 'the controlled value must have a corresponding option');
+  assert.equal(selectedOption.props.children, expected);
+  assert.equal(displayed.props.children, expected);
+  assert.equal(!!selectedOption.props.disabled, disabled);
+}
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+};
+
+test('unchanged refresh preserves new and saved drafts, completed checks and optional sections', async () => {
+  for (const existing of [false, true]) {
+    const h = harness(successfulCheck, { existing });
+    await h.mount();
+    h.change('passwordMode', 'replace');
+    h.change('password', 'synthetic-not-a-real-secret');
+    await h.check();
+    const before = draftJSON(h);
+    const resets = h.formResets;
+    assert.match(bannerState(h), /success/);
+    await h.refresh();
+    assert.equal(draftJSON(h), before);
+    assert.equal(h.session.read().selected, existing ? h.record.id : undefined);
+    assert.equal(h.session.read().dirty, true);
+    assert.equal(h.session.read().conflict, false);
+    assert.equal(h.session.read().policyOpen, true);
+    assert.equal(h.formResets, resets);
+    assert.equal(h.confirmation(), undefined);
+    assert.match(bannerState(h), /success/);
+    assert.equal(h.listRequests, 2);
+  }
+});
+
+test('runtime-only refresh retains checks while updating visible connection status', async () => {
+  const h = harness(successfulCheck, { clean: true, existing: true });
+  await h.mount();
+  await h.check();
+  const before = draftJSON(h);
+  h.setConnections([{ ...h.record, status: 'error', error: 'Synthetic runtime state' }]);
+  await h.refresh();
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().connections[0].status, 'error');
+  assert.equal(h.session.read().dirty, false);
+  assert.match(bannerState(h), /success/);
+  const activity = harness(successfulCheck, { clean: true, existing: true, view: 'activity' });
+  await activity.mount();
+  await activity.refresh();
+  assert.equal(activity.session.read().view, 'activity');
+  assert.equal(activity.session.read().policyOpen, true);
+});
+
+test('refreshing other connections cannot replace a new form or erase a completed failure', async () => {
+  for (const clean of [true, false]) {
+    const h = harness(
+      () =>
+        response({ ok: false, code: 'CONNECT_FAILED', message: 'Synthetic probe failed' }, false),
+      { clean },
+    );
+    await h.mount();
+    await h.check();
+    const before = draftJSON(h);
+    assert.match(bannerState(h), /error/);
+    h.setConnections([{ ...h.record, name: 'Another page added this' }]);
+    await h.refresh();
+    assert.equal(h.session.read().connections.length, 1);
+    assert.equal(h.session.read().selected, undefined);
+    assert.equal(draftJSON(h), before);
+    assert.equal(h.session.read().dirty, !clean);
+    assert.match(bannerState(h), /error/);
+  }
+});
+
+test('changed saved revisions invalidate checks, including invisible credential changes', async () => {
+  for (const change of [{ host: 'other.invalid' }, {}]) {
+    const h = harness(successfulCheck, { clean: true, existing: true });
+    await h.mount();
+    await h.check();
+    h.setConnections([{ ...h.record, ...change, revision: 2 }]);
+    await h.refresh();
+    assert.equal(h.session.read().connections[0].revision, 2);
+    assert.equal(h.session.read().draft.host, change.host ?? h.record.host);
+    assert.equal(h.session.read().dirty, false);
+    assert.equal(h.session.read().conflict, false);
+    assert.match(bannerState(h), /stale/);
+  }
+});
+
+test('a public config change cannot keep a stale check even if a list reuses its revision', async () => {
+  const h = harness(successfulCheck, { clean: true, existing: true });
+  await h.mount();
+  await h.check();
+  h.setConnections([{ ...h.record, host: 'changed.invalid' }]);
+  await h.refresh();
+  assert.equal(h.session.read().draft.host, 'changed.invalid');
+  assert.match(bannerState(h), /stale/);
+});
+
+test('dirty refresh retains local edits and blocks overwrite until explicit discard', async () => {
+  const h = harness(successfulCheck, { existing: true });
+  await h.mount();
+  h.change('passwordMode', 'clear');
+  await h.check();
+  const before = draftJSON(h);
+  h.setConnections([{ ...h.record, name: 'External saved name', revision: 2 }]);
+  await h.refresh();
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().conflict, true);
+  assert.equal(h.saveDisabled(), true);
+  assert.equal(h.confirmation(), undefined);
+  assert.match(bannerState(h), /stale/);
+  h.control('载入已保存配置').props.onClick();
+  h.render();
+  assert.ok(h.confirmation());
+  h.control('继续编辑').props.onClick();
+  h.render();
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().conflict, true);
+  h.control('载入已保存配置').props.onClick();
+  h.render();
+  h.control('放弃修改').props.onClick();
+  h.render();
+  await h.settle();
+  assert.equal(h.session.read().draft.name, 'External saved name');
+  assert.equal(h.session.read().draft.passwordMode, 'keep');
+  assert.equal(h.session.read().conflict, false);
+  assert.equal(h.session.read().dirty, false);
+  assert.equal(h.checkBanner(), undefined);
+});
+
+test('deleted clean selection recovers to new while a deleted dirty selection stays protected', async () => {
+  for (const clean of [true, false]) {
+    const h = harness(successfulCheck, { clean, existing: true });
+    await h.mount();
+    await h.check();
+    const before = draftJSON(h);
+    h.setConnections([]);
+    await h.refresh();
+    if (clean) {
+      assert.equal(h.session.read().selected, undefined);
+      assert.equal(h.session.read().draft.name, '');
+      assert.equal(h.session.read().dirty, false);
+      assert.equal(h.checkBanner(), undefined);
+    } else {
+      assert.equal(draftJSON(h), before);
+      assert.equal(h.session.read().selected, h.record.id);
+      assert.equal(h.session.read().conflict, true);
+      assert.equal(h.saveDisabled(), true);
+      assert.match(bannerState(h), /stale/);
+      h.control('放弃草稿').props.onClick();
+      h.render();
+      assert.ok(h.confirmation());
+      h.control('放弃修改').props.onClick();
+      h.render();
+      await h.settle();
+      assert.equal(h.session.read().selected, undefined);
+      assert.equal(h.session.read().draft.name, '');
+      assert.equal(h.session.read().conflict, false);
+    }
+  }
+});
+
+test('refresh failure preserves draft and check and permits a successful retry', async () => {
+  const h = harness(successfulCheck, { existing: true });
+  await h.mount();
+  await h.check();
+  const before = draftJSON(h);
+  h.setListResponse(() => {
+    throw new TypeError('Synthetic list transport failure');
+  });
+  await h.refresh();
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().selected, h.record.id);
+  assert.equal(h.session.read().conflict, false);
+  assert.match(bannerState(h), /success/);
+  assert.equal(h.control('刷新连接列表').props.disabled, false);
+  h.setListResponse(undefined);
+  await h.refresh();
+  assert.equal(draftJSON(h), before);
+  assert.match(bannerState(h), /success/);
+  assert.equal(h.listRequests, 3);
+});
+
+test('refresh serializes duplicate clicks, restores operation focus and is disabled during checks', async () => {
+  const h = harness(successfulCheck, { clean: true, existing: true });
+  await h.mount();
+  const pending = deferred();
+  h.setListResponse(() => pending.promise);
+  h.startRefresh();
+  const duplicate = h.control('刷新连接列表');
+  assert.equal(duplicate.props.disabled, true);
+  duplicate.props.onClick();
+  h.render();
+  assert.equal(h.listRequests, 2);
+  h.moveFocusAway();
+  assert.equal(h.refreshHasFocus, false);
+  pending.resolve(response({ ok: true, connections: [h.record] }));
+  await h.settle();
+  assert.equal(h.refreshHasFocus, true);
+  assert.equal(h.control('刷新连接列表').props.disabled, false);
+
+  const check = deferred();
+  const checking = harness(() => check.promise, { clean: true, existing: true });
+  await checking.mount();
+  checking.startCheck();
+  assert.equal(checking.control('刷新连接列表').props.disabled, true);
+  checking.control('刷新连接列表').props.onClick();
+  checking.render();
+  assert.equal(checking.listRequests, 1);
+  check.resolve(response({ ok: true, result: { rows: [[1]] } }));
+  await checking.settle();
+  assert.match(bannerState(checking), /success/);
+});
+
+test('refresh completion falls back to the detail heading when its initiating control is hidden', async () => {
+  const h = harness(successfulCheck, { clean: true, existing: true });
+  await h.mount();
+  const pending = deferred();
+  h.setListResponse(() => pending.promise);
+  h.startRefresh();
+  h.setRefreshVisible(false);
+  h.moveFocusAway();
+  pending.resolve(response({ ok: true, connections: [h.record] }));
+  await h.settle();
+  assert.equal(h.refreshHasFocus, false);
+  assert.equal(h.headingHasFocus, true);
+});
+
+test('refresh cannot remove an unknown-write guard and initial list failure can recover', async () => {
+  const unknown = harness(() => {
+    throw new TypeError('Synthetic write outcome unknown');
+  });
+  await unknown.mount();
+  await unknown.save();
+  const before = draftJSON(unknown);
+  await unknown.refresh();
+  assert.equal(draftJSON(unknown), before);
+  assert.equal(unknown.session.read().conflict, true);
+  assert.equal(unknown.saveDisabled(), true);
+
+  const h = harness(successfulCheck, {
+    clean: true,
+    existing: true,
+    listResponse: () => {
+      throw new TypeError('Synthetic initial list failure');
+    },
+  });
+  await h.mount();
+  assert.equal(h.control('刷新连接列表').props.disabled, false);
+  h.setListResponse(undefined);
+  await h.refresh();
+  assert.equal(h.session.read().selected, h.record.id);
+  assert.equal(h.session.read().draft.name, 'Saved');
+  assert.equal(h.session.read().dirty, false);
+  assert.equal(h.session.read().conflict, false);
+});
+
+test('retrying an initially failed list cannot rebase an existing dirty draft onto external changes', async () => {
+  const h = harness(successfulCheck, {
+    existing: true,
+    listResponse: () => {
+      throw new TypeError('Synthetic initial list failure');
+    },
+  });
+  await h.mount();
+  const before = draftJSON(h);
+  h.setConnections([{ ...h.record, name: 'External save', revision: 2 }]);
+  h.setListResponse(undefined);
+  await h.refresh();
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().selected, h.record.id);
+  assert.equal(h.session.read().connections[0].revision, 2);
+  assert.equal(h.session.read().conflict, true);
+  assert.equal(h.saveDisabled(), true);
+});
+
+test('discard after an unknown write must read actual saved state and cannot clear its guard on read failure', async () => {
+  let committed;
+  const h = harness(
+    (_body, update) => {
+      committed = { ...h.record, name: 'Committed but response lost', revision: 2 };
+      update([committed]);
+      throw new TypeError('Synthetic committed response lost');
+    },
+    { existing: true },
+  );
+  await h.mount();
+  await h.save();
+  const before = draftJSON(h);
+  assert.equal(h.session.read().connections[0].revision, 1);
+  assert.equal(h.session.read().conflict, true);
+  h.setListResponse(() => {
+    throw new TypeError('Synthetic recovery list failure');
+  });
+  h.control('载入已保存配置').props.onClick();
+  h.render();
+  h.control('放弃修改').props.onClick();
+  h.render();
+  await h.settle();
+  assert.equal(h.listRequests, 2);
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().conflict, true);
+  assert.equal(h.session.read().connections[0].revision, 1);
+  assert.equal(h.saveDisabled(), true);
+
+  const pending = deferred();
+  h.setListResponse(() => pending.promise);
+  h.control('载入已保存配置').props.onClick();
+  h.render();
+  const confirm = h.control('放弃修改').props.onClick;
+  confirm();
+  confirm();
+  h.render();
+  assert.equal(h.listRequests, 3, 'a second queued confirmation must not issue a second read');
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().conflict, true);
+  pending.resolve(response({ ok: true, connections: [committed] }));
+  await h.settle();
+  assert.equal(h.session.read().draft.name, committed.name);
+  assert.equal(h.session.read().connections[0].revision, 2);
+  assert.equal(h.session.read().selected, committed.id);
+  assert.equal(h.session.read().conflict, false);
+  assert.equal(h.session.read().dirty, false);
+});
+
+test('a late recovery list cannot adopt saved state after the panel unmounts', async () => {
+  const h = harness(
+    () => {
+      throw new TypeError('Synthetic unknown write');
+    },
+    { existing: true },
+  );
+  await h.mount();
+  await h.save();
+  const pending = deferred();
+  h.setListResponse(() => pending.promise);
+  h.control('载入已保存配置').props.onClick();
+  h.render();
+  h.control('放弃修改').props.onClick();
+  h.render();
+  h.unmount();
+  const stateUpdates = h.stateUpdates;
+  pending.resolve(response({ ok: true, connections: [{ ...h.record, revision: 2 }] }));
+  await nextTurn();
+  assert.equal(h.stateUpdates, stateUpdates);
+  assert.equal(h.session.read().conflict, true);
+  assert.equal(h.session.read().draft.name, 'Draft');
+});
+
+test('connection picker text follows a same-id external rename and status refresh', async () => {
+  const h = harness(successfulCheck, { clean: true, existing: true });
+  await h.mount();
+  assertConnectionLabel(h, 'Saved（MySQL · 已开启）');
+  const renamed = { ...h.record, name: '外部重命名后的完整连接名称', revision: 2 };
+  h.setConnections([renamed]);
+  await h.refresh();
+  assert.equal(h.session.read().selected, h.record.id);
+  assertConnectionLabel(h, '外部重命名后的完整连接名称（MySQL · 已开启）');
+  h.setConnections([{ ...renamed, status: 'error', error: 'Synthetic status changed' }]);
+  await h.refresh();
+  assertConnectionLabel(h, '外部重命名后的完整连接名称（MySQL · 需要处理）');
+});
+
+test('a deleted dirty connection has a matching disabled option until explicit discard', async () => {
+  const h = harness(successfulCheck, { existing: true });
+  await h.mount();
+  const before = draftJSON(h);
+  h.setConnections([]);
+  await h.refresh();
+  assertConnectionLabel(h, '连接已删除（草稿保留）', true);
+  assert.equal(draftJSON(h), before);
+  assert.equal(h.session.read().conflict, true);
+  assert.equal(h.saveDisabled(), true);
+  h.control('放弃草稿').props.onClick();
+  h.render();
+  h.control('放弃修改').props.onClick();
+  h.render();
+  await h.settle();
+  assertConnectionLabel(h, '新建连接');
+  assert.equal(h.session.read().selected, undefined);
+  assert.equal(h.session.read().draft.name, '');
+  assert.equal(h.session.read().conflict, false);
+});
+
+test('canceling a dirty picker navigation keeps both the displayed and selected labels on the original connection', async () => {
+  const h = harness(successfulCheck, { existing: true });
+  await h.mount();
+  const other = { ...h.record, id: 'fedcba9876543210', name: 'Other connection' };
+  h.setConnections([h.record, other]);
+  await h.refresh();
+  const before = draftJSON(h);
+  h.connectionPicker().props.onChange({ target: { value: other.id } });
+  h.render();
+  assert.ok(h.confirmation());
+  assertConnectionLabel(h, 'Saved（MySQL · 已开启）');
+  h.control('继续编辑').props.onClick();
+  h.render();
+  assert.equal(draftJSON(h), before);
+  assertConnectionLabel(h, 'Saved（MySQL · 已开启）');
+  h.connectionPicker().props.onChange({ target: { value: other.id } });
+  h.render();
+  h.control('放弃修改').props.onClick();
+  h.render();
+  assertConnectionLabel(h, 'Other connection（MySQL · 已开启）');
+  assert.equal(h.session.read().selected, other.id);
+  assert.equal(h.session.read().dirty, false);
+});
+
+test('continuing or escaping a dirty picker confirmation restores focus to its stable select origin', async () => {
+  for (const temporaryFocusTag of ['OPTION', 'BODY']) {
+    for (const dismissal of ['continue', 'escape']) {
+      const h = harness(successfulCheck, { existing: true });
+      await h.mount();
+      const before = draftJSON(h);
+      h.startPickerNavigation('', temporaryFocusTag);
+      assert.ok(h.confirmation());
+      assert.equal(h.pickerHasFocus, false);
+      if (dismissal === 'continue') {
+        h.control('继续编辑').props.onClick();
+      } else {
+        let prevented = false,
+          stopped = false;
+        h.confirmation().props.onCancel({
+          preventDefault() {
+            prevented = true;
+          },
+          stopPropagation() {
+            stopped = true;
+          },
+        });
+        assert.equal(prevented, true);
+        assert.equal(stopped, true);
+      }
+      h.render();
+      assert.equal(h.confirmation(), undefined);
+      assert.equal(h.pickerHasFocus, true, `${temporaryFocusTag} → ${dismissal}`);
+      assert.equal(draftJSON(h), before);
+      assert.equal(h.session.read().selected, h.record.id);
+      assert.equal(h.session.read().dirty, true);
+      assertConnectionLabel(h, 'Saved（MySQL · 已开启）');
+    }
+  }
+});
+
+test('delete and ordinary navigation confirmations retain their synchronous button focus origin', async () => {
+  for (const trigger of ['删除连接', '新建连接']) {
+    for (const dismissal of ['cancel', 'escape']) {
+      const h = harness(successfulCheck, { existing: true });
+      await h.mount();
+      const before = draftJSON(h);
+      h.clickControl(trigger, { loseFocusBeforeEffects: true });
+      assert.ok(h.confirmation());
+      assert.equal(h.controlHasFocus(trigger), false);
+      if (dismissal === 'cancel') {
+        h.control(trigger === '删除连接' ? '取消' : '继续编辑').props.onClick();
+      } else {
+        h.confirmation().props.onCancel({ preventDefault() {}, stopPropagation() {} });
+      }
+      // The closing dialog render makes its initiating control available again.
+      h.setControlDisabled(trigger, false);
+      h.render();
+      assert.equal(h.confirmation(), undefined);
+      assert.equal(h.controlHasFocus(trigger), true, `${trigger} → ${dismissal}`);
+      assert.equal(draftJSON(h), before);
+      assert.equal(h.session.read().selected, h.record.id);
+      assertConnectionLabel(h, 'Saved（MySQL · 已开启）');
+      assert.equal(h.listRequests, 1, 'canceling does not send recovery reads or mutations');
+    }
+  }
 });

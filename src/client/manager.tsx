@@ -37,9 +37,26 @@ const views = [
   { id: 'settings', label: '连接设置' },
   { id: 'activity', label: '调用记录' },
 ] as const;
-type Destination = { id?: string; refresh?: boolean };
+type Destination = { id?: string };
 type Confirmation = { kind: 'discard'; destination: Destination } | { kind: 'delete' };
 type ListResponse = { connections: Connection[] };
+const connectionLabel = (connection: Connection) =>
+  `${connection.name}（${engines[connection.engine].label} · ${statusLabel(connection.status)}）`;
+const removedConnectionLabel = '连接已删除（草稿保留）';
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <path
+        d="M16 9a6 6 0 1 0-1.6 5M16 4v5h-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 class ApiFailure extends Error {
   constructor(
     message: string,
@@ -61,6 +78,7 @@ export function Manager({ session }: { session: PanelSession }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
+  const confirmationOrigin = useRef<HTMLElement>();
   const controller = useRef(new AbortController());
   const activeOperation = useRef(false);
   const pendingMutation = useRef(false);
@@ -96,7 +114,12 @@ export function Manager({ session }: { session: PanelSession }) {
     if (busy || !operationFocus.current) return;
     const target = operationFocus.current;
     operationFocus.current = undefined;
-    if (target.isConnected && !target.matches(':disabled') && panel.current?.contains(target))
+    if (
+      target.isConnected &&
+      !target.matches(':disabled') &&
+      target.getClientRects().length &&
+      panel.current?.contains(target)
+    )
       target.focus({ preventScroll: true });
     else detailHeading.current?.focus({ preventScroll: true });
   }, [busy]);
@@ -166,7 +189,8 @@ export function Manager({ session }: { session: PanelSession }) {
 
   useEffect(() => {
     if (!confirmation) return;
-    const previousFocus = document.activeElement;
+    const previousFocus = confirmationOrigin.current ?? document.activeElement;
+    confirmationOrigin.current = undefined;
     confirmDialog.current?.showModal();
     cancel.current?.focus();
     return () => {
@@ -174,6 +198,8 @@ export function Manager({ session }: { session: PanelSession }) {
       if (
         previousFocus instanceof HTMLElement &&
         previousFocus.isConnected &&
+        !previousFocus.matches(':disabled') &&
+        previousFocus.getClientRects().length &&
         panel.current?.contains(previousFocus)
       )
         previousFocus.focus();
@@ -249,10 +275,13 @@ export function Manager({ session }: { session: PanelSession }) {
     label: string,
     operation: () => Promise<void>,
     mutation?: 'save' | 'toggle' | 'remove',
+    preserveCheck = false,
   ) {
     if (busy || activeOperation.current) return;
-    cancelCheck(false);
-    setCheckResult(undefined);
+    if (!preserveCheck) {
+      cancelCheck(false);
+      setCheckResult(undefined);
+    }
     activeOperation.current = true;
     pendingMutation.current = !!mutation;
     if (document.activeElement instanceof HTMLElement)
@@ -326,24 +355,104 @@ export function Manager({ session }: { session: PanelSession }) {
     scroller.current?.scrollTo({ top: 0 });
   }
 
-  function navigate(destination: Destination, force = false) {
+  function navigate(destination: Destination, force = false, origin?: HTMLElement) {
     if (busy || activeOperation.current) return;
     cancelCheck(false);
     if (dirty && !force) {
+      // Native picker options can own focus temporarily, then disappear on close.
+      // Remember the stable select that initiated navigation before opening a dialog.
+      confirmationOrigin.current =
+        origin ??
+        (document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
       setConfirmation({ kind: 'discard', destination });
       return;
     }
     setConfirmation(undefined);
-    if (destination.refresh) {
-      void act('正在刷新列表…', async () => {
+    if (draftConflict) {
+      // Explicit discard must resolve an uncertain write from the Host, not clear
+      // its guard by adopting the pre-operation cache. Failed reads keep the draft.
+      void act(
+        '正在核对已保存配置…',
+        async () => {
+          const data = await request<ListResponse>({ action: 'list' });
+          if (controller.current.signal.aborted) return;
+          setConnections(data.connections);
+          guide.current.observeExisting(data.connections.length);
+          const target = data.connections.find((c) => c.id === destination.id);
+          select(target);
+          setLoaded(true);
+          setNotice({
+            error: false,
+            text:
+              destination.id && !target
+                ? '目标连接已被删除，已放弃草稿并返回新建连接。'
+                : '已重新读取列表，未保存的草稿已放弃。',
+          });
+        },
+        undefined,
+        true,
+      );
+    } else select(connections.find((c) => c.id === destination.id));
+  }
+
+  function refresh() {
+    if (busy || checking || confirmation || activeOperation.current) return;
+    void act(
+      '正在刷新连接列表…',
+      async () => {
         const data = await request<ListResponse>({ action: 'list' });
+        if (controller.current.signal.aborted) return;
+        const latest = data.connections.find((c) => c.id === selected);
+        // Revision changes can include a password replacement that is not public.
+        // Runtime status alone does not invalidate a completed configuration check.
+        const changed =
+          !!selected &&
+          (!current ||
+            !latest ||
+            current.revision !== latest.revision ||
+            hasChanges(toDraft(current), latest));
         setConnections(data.connections);
         guide.current.observeExisting(data.connections.length);
-        select(data.connections.find((c) => c.id === selected) ?? data.connections[0]);
+        if (!loaded && !selected && !dirty) {
+          select(data.connections[0]);
+        } else if (changed) {
+          setCheckResult((result) =>
+            result
+              ? {
+                  state: 'stale',
+                  text: '已保存的连接发生变化，请核对配置后重新测试。',
+                }
+              : undefined,
+          );
+          if (dirty) {
+            setDraftConflict(true);
+          } else if (latest) {
+            form.current?.reset();
+            setDraft(toDraft(latest));
+            setGuideConnectionId(undefined);
+          } else {
+            select();
+          }
+        }
         setLoaded(true);
-        setNotice({ error: false, text: '连接列表已刷新。' });
-      });
-    } else select(connections.find((c) => c.id === destination.id));
+        setNotice({
+          error: false,
+          text: changed
+            ? dirty
+              ? latest
+                ? '列表已更新；已保存的连接发生变化，草稿仍保留，请先核对。'
+                : '所选连接已被删除；未保存的草稿仍保留。'
+              : latest
+                ? '列表已更新，已载入此连接的最新配置。'
+                : '所选连接已被删除，已返回新建连接。'
+            : dirty
+              ? '连接列表已刷新，未保存的草稿已保留。'
+              : '连接列表已刷新。',
+        });
+      },
+      undefined,
+      true,
+    );
   }
 
   function change<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -523,13 +632,25 @@ export function Manager({ session }: { session: PanelSession }) {
         <div>
           <h1 id="dshdb-title">数据库连接</h1>
         </div>
-        <FeedbackLink />
+        <div className="dshdb-mobile-feedback">
+          <FeedbackLink />
+        </div>
       </header>
       <div className="dshdb-body">
         <aside className="dshdb-aside">
           <div className="dshdb-list-heading">
             <span>连接</span>
             <span>{connections.length}</span>
+            <button
+              className="dshdb-icon-button dshdb-list-refresh"
+              type="button"
+              aria-label="刷新连接列表"
+              title="刷新连接列表与状态，不测试数据库连通性"
+              disabled={!!busy || !!confirmation || !!checking}
+              onClick={refresh}
+            >
+              <RefreshIcon />
+            </button>
           </div>
           <div className="dshdb-mobile-picker">
             <label className="dshdb-sr-only" htmlFor="dshdb-connection-select">
@@ -539,12 +660,28 @@ export function Manager({ session }: { session: PanelSession }) {
               id="dshdb-connection-select"
               value={selected ?? ''}
               disabled={locked}
-              onChange={(e) => navigate({ id: e.target.value || undefined })}
+              onChange={(e) =>
+                navigate({ id: e.target.value || undefined }, false, e.currentTarget)
+              }
             >
+              <button type="button" className="dshdb-select-value">
+                <span>
+                  {current
+                    ? connectionLabel(current)
+                    : selected
+                      ? removedConnectionLabel
+                      : '新建连接'}
+                </span>
+              </button>
               <option value="">新建连接</option>
+              {selected && !current && (
+                <option value={selected} disabled>
+                  {removedConnectionLabel}
+                </option>
+              )}
               {connections.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}（{engines[c.engine].label} · {statusLabel(c.status)}）
+                  {connectionLabel(c)}
                 </option>
               ))}
             </select>
@@ -564,21 +701,12 @@ export function Manager({ session }: { session: PanelSession }) {
           <button
             className="dshdb-icon-button dshdb-mobile-refresh"
             type="button"
-            aria-label="刷新列表"
-            title="刷新列表"
-            disabled={!!busy || !!confirmation}
-            onClick={() => navigate({ refresh: true })}
+            aria-label="刷新连接列表"
+            title="刷新连接列表与状态，不测试数据库连通性"
+            disabled={!!busy || !!confirmation || !!checking}
+            onClick={refresh}
           >
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-              <path
-                d="M16 9a6 6 0 1 0-1.6 5M16 4v5h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <RefreshIcon />
           </button>
           <nav aria-label="数据库连接" className="dshdb-connections">
             {connections.map((c) => (
@@ -609,14 +737,7 @@ export function Manager({ session }: { session: PanelSession }) {
           </nav>
           <div className="dshdb-aside-foot">
             <span>{enabledCount} 个连接已启用访问</span>
-            <button
-              className="dshdb-text-button"
-              type="button"
-              disabled={!!busy || !!confirmation}
-              onClick={() => navigate({ refresh: true })}
-            >
-              刷新列表
-            </button>
+            <FeedbackLink />
           </div>
         </aside>
         <div className="dshdb-main" aria-busy={!!busy}>
@@ -626,17 +747,27 @@ export function Manager({ session }: { session: PanelSession }) {
             onScroll={(event) => session.scroll(event.currentTarget.scrollTop)}
           >
             {draftConflict && (
-              <p className="dshdb-draft-conflict" role="alert">
-                草稿已保留，但已保存的连接发生变化，或上次操作结果尚未确认。
-                请先刷新列表核对；刷新会询问是否放弃草稿，不会自动重试保存。
-              </p>
+              <div className="dshdb-draft-conflict" role="alert">
+                <p>
+                  草稿已保留，但已保存的连接发生变化，或上次操作结果尚未确认。
+                  请先刷新连接列表核对；刷新不会覆盖草稿，也不会自动重试保存。
+                </p>
+                <button
+                  className="dshdb-button"
+                  type="button"
+                  disabled={locked}
+                  onClick={() => navigate({ id: current?.id })}
+                >
+                  {current ? '载入已保存配置' : '放弃草稿'}
+                </button>
+              </div>
             )}
             {loaded && (
               <div className="dshdb-context">
                 <div className="dshdb-detail-heading">
                   <div>
                     <h2 ref={detailHeading} tabIndex={-1}>
-                      {current?.name ?? '新建连接'}
+                      {current?.name ?? (selected ? '保留的连接草稿' : '新建连接')}
                     </h2>
                     {current && <p>{engines[draft.engine].label}</p>}
                   </div>
@@ -908,7 +1039,8 @@ export function Manager({ session }: { session: PanelSession }) {
                             type="button"
                             className="dshdb-button danger"
                             disabled={locked || draftConflict}
-                            onClick={() => {
+                            onClick={(event) => {
+                              confirmationOrigin.current = event.currentTarget;
                               cancelCheck();
                               setConfirmation({ kind: 'delete' });
                             }}

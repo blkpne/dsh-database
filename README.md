@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · [npm 包](https://www.npmjs.com/package/dsh-database)
 
-> **开发分支说明**：本页及使用指南包含尚未发布的连接界面改动，截图为开发预览。npm 当前发布版为 **0.1.4**，新建时需显式选择安全方式，首次提问引导也不同；安装发布版后请以 [0.1.4 使用指南](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md) 为准。新建默认不要求加密、仅复制的首次创建引导、反馈入口与授权入口调整见 [Unreleased](CHANGELOG.md#unreleased)，尚未通过 npm 安装交付。
+> **0.1.5 候选说明**：本页及使用指南包含尚未发布的连接界面改动，截图为早期开发预览。npm 当前发布版为 **0.1.4**，新建时需显式选择安全方式，首次提问引导也不同；安装发布版后请以 [0.1.4 使用指南](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md) 为准。主面板、选择菜单、反馈和刷新等改进见 [更新日志](CHANGELOG.md)，尚未通过 npm 安装交付。
 
 **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 数据库插件：让 Agent 按会话授权探索数据结构并执行只读查询。**
 

@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · [npm package](https://www.npmjs.com/package/dsh-database)
 
-> **Development branch**: this page and the usage guide include unreleased connection UI changes; the screenshot is a development preview. The current npm release is **0.1.4**, which requires an explicit security choice for new connections and has a different starter guide. When using the npm release, follow the [0.1.4 usage guide](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md). The new encryption default, first-creation copy-only guide, feedback link, and authorization entry changes are [Unreleased](CHANGELOG.md#unreleased), not delivered by the npm install command yet.
+> **0.1.5 candidate**: this page and the usage guide include unreleased connection UI changes; the screenshot is an earlier development preview. The current npm release is **0.1.4**, which requires an explicit security choice for new connections and has a different starter guide. When using the npm release, follow the [0.1.4 usage guide](https://github.com/blkpne/dsh-database/blob/v0.1.4/docs/usage.md). Main-panel, selector, feedback, and refresh improvements are listed in the [changelog](CHANGELOG.md) and are not delivered by the npm install command yet.
 
 **A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) database plugin for session-authorized schema discovery and read-only queries.**
 

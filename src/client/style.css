@@ -11,6 +11,7 @@
   --db-selected: #eeeef0;
   --db-error: #ad3434;
   --db-success: #22704e;
+  --db-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%236e7076' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -115,6 +116,7 @@
   align-items: center;
   justify-content: space-between;
   flex: none;
+  min-height: 65px;
   padding: 14px 24px;
   border-bottom: 1px solid var(--db-line);
 }
@@ -169,16 +171,20 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 18px 12px 12px;
+  padding: 8px 12px 12px;
   background: var(--db-bg);
   border-right: 1px solid var(--db-line);
 }
 .dshdb-list-heading {
   display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 0 10px 12px;
+  padding: 0 0 8px 10px;
   color: var(--db-muted);
   font-size: 12px;
+}
+.dshdb-list-refresh {
+  margin-left: auto;
 }
 .dshdb-list-heading span:first-child {
   color: var(--db-text);
@@ -294,6 +300,9 @@
   margin-top: auto;
   font-size: 12px;
   color: var(--db-muted);
+}
+.dshdb-aside-foot .dshdb-feedback-link {
+  margin-left: 0;
 }
 .dshdb-text-button {
   min-height: 32px;
@@ -654,6 +663,7 @@
   border-color: var(--db-error);
 }
 .dshdb-mobile-picker,
+.dshdb-mobile-feedback,
 .dshdb-panel .dshdb-mobile-refresh {
   display: none;
 }
@@ -671,11 +681,16 @@ body[data-ds-dark-theme] .dshdb-panel {
   --db-selected: #303135;
   --db-error: #ffaaaa;
   --db-success: #91d8b2;
+  --db-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23a3a4aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 @container dshdb (max-width: 680px) {
   .dshdb-header {
+    min-height: 0;
     padding: 8px 16px;
+  }
+  .dshdb-mobile-feedback {
+    display: flex;
   }
   .dshdb-feedback-link {
     min-height: 40px;
@@ -1345,6 +1360,142 @@ body[data-ds-dark-theme] .dshdb-panel {
   color: var(--db-error);
   font-size: 13px;
 }
+.dshdb-draft-conflict p {
+  margin: 0 0 8px;
+}
 .dshdb-panel:focus {
   outline: none;
+}
+
+/* Keep HTML selection semantics and browser-owned interaction; the arrow is decorative. */
+.dshdb-panel select {
+  appearance: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 36px;
+  background-image: var(--db-select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+.dshdb-panel select:hover:not(:disabled) {
+  border-color: var(--db-muted);
+}
+.dshdb-panel select:focus-visible {
+  border-color: var(--db-accent);
+  outline: 2px solid var(--db-accent);
+  outline-offset: 1px;
+}
+/* Short fixed choices need less space than addresses or dynamic session labels. */
+.dshdb-panel select.dshdb-select-compact {
+  max-width: 240px;
+}
+.dshdb-panel select.dshdb-select-security {
+  max-width: 320px;
+}
+/* The native fallback uses option text. The enhanced picker owns this inert button. */
+.dshdb-select-value {
+  display: none;
+}
+/* Enhance fine primary pointers; coarse/no-hover and forced-colors retain the OS picker. */
+@supports (appearance: base-select) and selector(::picker(select)) and selector(select::picker-icon)
+  and selector(option::checkmark) and (width: anchor-size(width)) and (max-block-size: stretch) {
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    .dshdb-panel select,
+    .dshdb-panel select::picker(select) {
+      appearance: base-select;
+    }
+    .dshdb-panel select::picker-icon {
+      display: none;
+    }
+    .dshdb-mobile-picker select > .dshdb-select-value {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+    }
+    .dshdb-select-value > span {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dshdb-panel select:open {
+      border-color: var(--db-accent);
+    }
+    .dshdb-panel select::picker(select) {
+      box-sizing: border-box;
+      inline-size: anchor-size(width);
+      min-inline-size: 0;
+      max-inline-size: calc(100vw - 24px);
+      /* Preserve the UA's available-side constraint, including very short viewports. */
+      max-block-size: stretch;
+      margin-block: 4px;
+      padding: 4px;
+      overflow: auto;
+      border: 1px solid var(--db-button-line);
+      border-radius: 8px;
+      background: var(--db-bg);
+      color: var(--db-text);
+      box-shadow: 0 4px 16px #00000014;
+      font: inherit;
+    }
+    .dshdb-panel select option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 36px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--db-text);
+      font: inherit;
+      line-height: 1.5;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .dshdb-panel select option:checked {
+      background: var(--db-selected);
+      font-weight: 500;
+    }
+    .dshdb-panel select option:disabled {
+      color: var(--db-muted);
+    }
+    .dshdb-panel select option:hover:not(:disabled),
+    .dshdb-panel select option:focus-visible {
+      background: var(--db-soft);
+    }
+    .dshdb-panel select option:focus-visible {
+      outline: 2px solid var(--db-accent);
+      outline-offset: -2px;
+    }
+    .dshdb-panel select option::checkmark {
+      flex: none;
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--db-text);
+    }
+    @container dshdb (max-width: 680px) {
+      .dshdb-panel select option {
+        min-height: 40px;
+      }
+    }
+  }
+}
+@media (forced-colors: active) {
+  .dshdb-panel select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 10px;
+  }
 }

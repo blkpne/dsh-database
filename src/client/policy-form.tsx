@@ -67,6 +67,7 @@ export function PolicyForm({
       <label className="dshdb-policy-described">
         允许的操作
         <select
+          className="dshdb-select-compact"
           aria-describedby="dshdb-policy-mode-help"
           value={draft.policy.mode}
           onChange={(e) => set({ mode: e.target.value as Draft['policy']['mode'] })}
@@ -81,6 +82,7 @@ export function PolicyForm({
       <label>
         授权范围
         <select
+          className="dshdb-select-compact"
           value={draft.policy.access}
           onChange={(e) => set({ access: e.target.value as Draft['policy']['access'] })}
         >
