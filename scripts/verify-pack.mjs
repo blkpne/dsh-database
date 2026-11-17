@@ -24,7 +24,33 @@ const [pack] = JSON.parse(
   ),
 );
 const files = new Set(pack.files.map((file) => file.path));
+const demoFiles = [
+  'docs/assets/demos/debug-evidence.png',
+  'docs/assets/demos/first-connection-enabled.png',
+  'docs/assets/demos/first-connection-form.png',
+  'docs/assets/demos/first-connection-tested.png',
+  'docs/assets/demos/first-connection.zh.gif',
+  'docs/assets/demos/first-connection.zh.mp4',
+  'docs/assets/demos/first-use-response.png',
+  'docs/assets/demos/fulfillment-evidence.png',
+  'docs/assets/demos/growth-evidence.png',
+  'docs/assets/demos/plugin-install.png',
+  'docs/assets/demos/plugin-installed.png',
+  'docs/assets/demos/scenario-debug.zh.gif',
+  'docs/assets/demos/scenario-debug.zh.mp4',
+  'docs/assets/demos/scenario-fulfillment.zh.gif',
+  'docs/assets/demos/scenario-fulfillment.zh.mp4',
+  'docs/assets/demos/scenario-growth.zh.gif',
+  'docs/assets/demos/scenario-growth.zh.mp4',
+  'docs/examples/real-scenarios/README.md',
+  'docs/examples/real-scenarios/expected.json',
+  'docs/examples/real-scenarios/generate.py',
+  'docs/examples/real-scenarios/queries.sql',
+  'docs/examples/real-scenarios/seed.sql',
+  'docs/examples/real-scenarios/verified-results.json',
+];
 for (const file of [
+  ...demoFiles,
   'dist/index.js',
   'dist/index.d.ts',
   'dist/client.js',
@@ -97,9 +123,11 @@ for (const file of files) {
 }
 for (const file of files)
   assert(
-    /^(dist\/.*\.(js|d\.ts)|docs\/(usage|reference|compatibility|releasing)\.md|docs\/assets\/((connection-manager|agent-analysis)\.jpg|scenarios\.(zh|en)\.gif|scene-(overview|refunds|schema)\.(zh|en)\.png)|docs\/examples\/ecommerce\/(README\.md|seed\.sql|queries\.sql)|locale\/(en|zh)\.json|SECURITY\.md|package\.json|README(?:\.en)?\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|cordis\.patch\.yml)$/.test(
-      file,
-    ) && !/(^|\/)(node_modules|test-results|\.env|connections|credentials)(\/|\.|$)/.test(file),
+    (demoFiles.includes(file) ||
+      /^(dist\/.*\.(js|d\.ts)|docs\/(usage|reference|compatibility|releasing)\.md|docs\/assets\/((connection-manager|agent-analysis)\.jpg|scenarios\.(zh|en)\.gif|scene-(overview|refunds|schema)\.(zh|en)\.png)|docs\/examples\/ecommerce\/(README\.md|seed\.sql|queries\.sql)|locale\/(en|zh)\.json|SECURITY\.md|package\.json|README(?:\.en)?\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|cordis\.patch\.yml)$/.test(
+        file,
+      )) &&
+      !/(^|\/)(node_modules|test-results|\.env|connections|credentials)(\/|\.|$)/.test(file),
     `Private/test file packed: ${file}`,
   );
 console.log(`Package verified: ${files.size} files, ${pack.size} bytes compressed.`);

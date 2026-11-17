@@ -1,0 +1,173 @@
+{
+  "engine": "PostgreSQL 17",
+  "readOnlyEnforced": true,
+  "passed": true,
+  "results": [
+    {
+      "name": "debug_single",
+      "sql": "SELECT o.order_id,o.status order_status,p.status payment_status,o.amount,e.attempt,e.result,e.error_code FROM debug.orders o JOIN debug.payments p USING(order_id) JOIN debug.payment_events e USING(order_id) WHERE o.order_id='D1001' ORDER BY e.attempt",
+      "rows": [
+        {
+          "order_id": "D1001",
+          "order_status": "pending_payment",
+          "payment_status": "succeeded",
+          "amount": "199.00",
+          "attempt": 1,
+          "result": "update_failed",
+          "error_code": "ORDER_UPDATE_TIMEOUT"
+        },
+        {
+          "order_id": "D1001",
+          "order_status": "pending_payment",
+          "payment_status": "succeeded",
+          "amount": "199.00",
+          "attempt": 2,
+          "result": "duplicate_skipped",
+          "error_code": null
+        }
+      ]
+    },
+    {
+      "name": "debug_scope",
+      "sql": "SELECT o.channel,o.app_version,COUNT(*)::int succeeded,COUNT(*) FILTER(WHERE o.status='pending_payment')::int anomalies,SUM(o.amount) FILTER(WHERE o.status='pending_payment') anomaly_amount FROM debug.orders o JOIN debug.payments p USING(order_id) WHERE p.status='succeeded' GROUP BY 1,2 ORDER BY 1,2",
+      "rows": [
+        {
+          "channel": "card",
+          "app_version": "2.8.0",
+          "succeeded": 10,
+          "anomalies": 1,
+          "anomaly_amount": "299.00"
+        },
+        {
+          "channel": "wallet",
+          "app_version": "2.8.0",
+          "succeeded": 6,
+          "anomalies": 0,
+          "anomaly_amount": null
+        },
+        {
+          "channel": "wallet",
+          "app_version": "2.8.1",
+          "succeeded": 20,
+          "anomalies": 5,
+          "anomaly_amount": "995.00"
+        }
+      ]
+    },
+    {
+      "name": "growth_cohorts",
+      "sql": "WITH refunds AS (SELECT order_id,SUM(amount) refund FROM growth.refunds WHERE status='completed' AND refunded_at<='2026-11-05T00:00:00Z' GROUP BY order_id), paid AS (SELECT o.*,o.paid_amount-COALESCE(r.refund,0) net,ROW_NUMBER() OVER(PARTITION BY customer_id ORDER BY paid_at,order_id) rn FROM growth.orders o LEFT JOIN refunds r USING(order_id) WHERE o.status='paid' AND paid_at<='2026-11-05T00:00:00Z'), cohort AS (SELECT p.*,CASE WHEN campaign_id='AUTUMN26' THEN 'campaign' ELSE 'organic' END cohort,EXISTS(SELECT 1 FROM paid p2 WHERE p2.customer_id=p.customer_id AND p2.paid_at>p.paid_at AND p2.paid_at<=p.paid_at+INTERVAL '30 days' AND p2.net>0) repurchase FROM paid p WHERE rn=1 AND paid_at>='2026-10-01' AND paid_at<'2026-10-11' AND net>0 AND paid_at+INTERVAL '30 days'<='2026-11-05T00:00:00Z') SELECT cohort,COUNT(*)::int customers,COUNT(*) FILTER(WHERE repurchase)::int repeaters FROM cohort GROUP BY 1 ORDER BY 1",
+      "rows": [
+        {
+          "cohort": "campaign",
+          "customers": 120,
+          "repeaters": 36
+        },
+        {
+          "cohort": "organic",
+          "customers": 120,
+          "repeaters": 48
+        }
+      ]
+    },
+    {
+      "name": "growth_category",
+      "sql": "WITH refunds AS (SELECT order_id,SUM(amount) refund FROM growth.refunds WHERE status='completed' AND refunded_at<='2026-11-05T00:00:00Z' GROUP BY order_id), paid AS (SELECT o.*,o.paid_amount-COALESCE(r.refund,0) net,ROW_NUMBER() OVER(PARTITION BY customer_id ORDER BY paid_at,order_id) rn FROM growth.orders o LEFT JOIN refunds r USING(order_id) WHERE o.status='paid' AND paid_at<='2026-11-05T00:00:00Z'), cohort AS (SELECT p.*,CASE WHEN campaign_id='AUTUMN26' THEN 'campaign' ELSE 'organic' END cohort,EXISTS(SELECT 1 FROM paid p2 WHERE p2.customer_id=p.customer_id AND p2.paid_at>p.paid_at AND p2.paid_at<=p.paid_at+INTERVAL '30 days' AND p2.net>0) repurchase FROM paid p WHERE rn=1 AND paid_at>='2026-10-01' AND paid_at<'2026-10-11' AND net>0 AND paid_at+INTERVAL '30 days'<='2026-11-05T00:00:00Z') SELECT cohort,primary_category,COUNT(*)::int customers,COUNT(*) FILTER(WHERE repurchase)::int repeaters FROM cohort GROUP BY 1,2 ORDER BY 1,2",
+      "rows": [
+        {
+          "cohort": "campaign",
+          "primary_category": "家居",
+          "customers": 40,
+          "repeaters": 20
+        },
+        {
+          "cohort": "campaign",
+          "primary_category": "美妆",
+          "customers": 80,
+          "repeaters": 16
+        },
+        {
+          "cohort": "organic",
+          "primary_category": "家居",
+          "customers": 80,
+          "repeaters": 40
+        },
+        {
+          "cohort": "organic",
+          "primary_category": "美妆",
+          "customers": 40,
+          "repeaters": 8
+        }
+      ]
+    },
+    {
+      "name": "fulfillment_candidates",
+      "sql": "WITH candidates AS (SELECT o.* FROM fulfillment.orders o WHERE status='paid' AND paid_at<'2026-11-05T12:00:00Z'::timestamptz-INTERVAL '48 hours' AND NOT presale AND refund_status='none' AND NOT manual_hold AND NOT EXISTS(SELECT 1 FROM fulfillment.shipments s WHERE s.order_id=o.order_id)), checked AS (SELECT c.order_id,c.warehouse_id,BOOL_AND(i.sku IS NOT NULL) known,BOOL_AND(COALESCE(i.on_hand-i.reserved>=l.quantity,FALSE)) sufficient FROM candidates c JOIN fulfillment.order_items l USING(order_id) LEFT JOIN fulfillment.inventory i ON i.warehouse_id=c.warehouse_id AND i.sku=l.sku GROUP BY c.order_id,c.warehouse_id) SELECT * FROM checked ORDER BY order_id",
+      "rows": [
+        {
+          "order_id": "O2001",
+          "warehouse_id": "W1",
+          "known": true,
+          "sufficient": true
+        },
+        {
+          "order_id": "O2002",
+          "warehouse_id": "W1",
+          "known": true,
+          "sufficient": true
+        },
+        {
+          "order_id": "O2003",
+          "warehouse_id": "W2",
+          "known": true,
+          "sufficient": true
+        },
+        {
+          "order_id": "O2004",
+          "warehouse_id": "W2",
+          "known": true,
+          "sufficient": false
+        },
+        {
+          "order_id": "O2005",
+          "warehouse_id": "W1",
+          "known": false,
+          "sufficient": false
+        },
+        {
+          "order_id": "O2006",
+          "warehouse_id": "W1",
+          "known": true,
+          "sufficient": false
+        }
+      ]
+    },
+    {
+      "name": "fulfillment_action_list",
+      "sql": "WITH candidates AS (SELECT o.* FROM fulfillment.orders o WHERE status='paid' AND paid_at<'2026-11-05T12:00:00Z'::timestamptz-INTERVAL '48 hours' AND NOT presale AND refund_status='none' AND NOT manual_hold AND NOT EXISTS(SELECT 1 FROM fulfillment.shipments s WHERE s.order_id=o.order_id)), checked AS (SELECT c.order_id,c.warehouse_id,BOOL_AND(i.sku IS NOT NULL) known,BOOL_AND(COALESCE(i.on_hand-i.reserved>=l.quantity,FALSE)) sufficient FROM candidates c JOIN fulfillment.order_items l USING(order_id) LEFT JOIN fulfillment.inventory i ON i.warehouse_id=c.warehouse_id AND i.sku=l.sku GROUP BY c.order_id,c.warehouse_id) SELECT c.order_id,w.name warehouse,l.sku,l.quantity,i.on_hand-i.reserved available FROM checked c JOIN fulfillment.warehouses w USING(warehouse_id) JOIN fulfillment.order_items l USING(order_id) JOIN fulfillment.inventory i ON i.warehouse_id=c.warehouse_id AND i.sku=l.sku WHERE c.known AND c.sufficient ORDER BY c.order_id,l.sku",
+      "rows": [
+        {
+          "order_id": "O2001",
+          "warehouse": "华东仓",
+          "sku": "SKU-A",
+          "quantity": 2,
+          "available": 20
+        },
+        {
+          "order_id": "O2002",
+          "warehouse": "华东仓",
+          "sku": "SKU-A",
+          "quantity": 3,
+          "available": 20
+        },
+        {
+          "order_id": "O2003",
+          "warehouse": "华南仓",
+          "sku": "SKU-B",
+          "quantity": 4,
+          "available": 10
+        }
+      ]
+    }
+  ]
+}

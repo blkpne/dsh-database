@@ -61,7 +61,7 @@ npm run test:pack -- --dsh 0.2.1-rc.2
 dsh plugin --profile web add "/absolute/path/to/package.tgz" --ignore-scripts
 ```
 
-安装后按 [README](README.md#启动-web) 启动 Web。
+安装后按原参数重启同一个 Profile；默认 Web 启动命令见 [README](README.md#命令行安装可选)。
 
 ## 提交修改
 
@@ -88,7 +88,7 @@ PR 描述应让维护者理解**原问题、修改后的行为、验证结果与
 
 ## 本地 Web 开发
 
-按 [README](README.md#安装-dsh) 安装 DSH 后，在项目目录运行；CLI 还需 pnpm 可用，缺失时按 [README 排障说明](README.md#遇到问题)安装：
+先安装 DSH CLI（`npm install --global @deepseek-ai/dsh@latest`），再在项目目录运行；CLI 还需 pnpm 可用，缺失时按 [README 排障说明](README.md#遇到问题)安装：
 
 ```sh
 npm run dev:web -- --no-open

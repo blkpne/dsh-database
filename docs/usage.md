@@ -188,6 +188,8 @@ MySQL、MariaDB、PostgreSQL、Oracle 使用数据库只读事务；MongoDB 应�
 
 ## 故障排查
 
+安装后核对完成页与日志中的实际版本。宿主的新版本观察期可能暂缓刚发布的版本；若检查与安装版本不同，先按宿主提示核实，不要盲目允许依赖脚本或放宽安装策略。`latest` 与 `next` 是不同发布频道，本插件不要求切换频道。
+
 若聊天模型请求报 HTTP 500，而数据库连接测试和独立只读调用正常，请先核对宿主中的模型路由、凭据引用、思考选项与提供方服务状态；不要靠扩大数据库授权或关闭 TLS 解决。原生 Messages 与 Chat 兼容路由分别验证，一个路由成功不代表另一路由已恢复。故障反馈只附版本、请求模式和安全错误码，不附 API Key、完整请求或私有数据。
 
 | 现象                               | 处理方式                                                                                                                                   |
@@ -222,7 +224,7 @@ MySQL、MariaDB、PostgreSQL、Oracle 使用数据库只读事务；MongoDB 应�
 dsh plugin --profile web add dsh-database@latest --ignore-scripts
 ```
 
-重新按 [README](../README.md#启动-web) 启动 Web，检查连接、授权和一次只读查询。使用其他 Profile 时，将命令中的 `web` 替换为对应名称。
+按原参数重启同一个 Profile，检查连接、授权和一次只读查询。默认启动命令见 [README](../README.md#命令行安装可选)；使用其他 Profile 时，将命令中的 `web` 替换为对应名称。
 
 ### 卸载插件
 

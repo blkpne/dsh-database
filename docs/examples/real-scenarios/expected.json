@@ -1,0 +1,55 @@
+{
+  "debug": {
+    "successfulPayments": 36,
+    "anomalies": 6,
+    "amount": 1294,
+    "wallet_281": {
+      "anomalies": 5,
+      "paid": 20
+    },
+    "card_280": {
+      "anomalies": 1,
+      "paid": 10
+    },
+    "wallet_280": {
+      "anomalies": 0,
+      "paid": 6
+    }
+  },
+  "growth": {
+    "asOf": "2026-11-05T00:00:00Z",
+    "campaign": {
+      "new": 120,
+      "repeat": 36,
+      "rate": 0.3
+    },
+    "organic": {
+      "new": 120,
+      "repeat": 48,
+      "rate": 0.4
+    },
+    "beauty": {
+      "campaign": [80, 16],
+      "organic": [40, 8]
+    },
+    "home": {
+      "campaign": [40, 20],
+      "organic": [80, 40]
+    },
+    "excluded": {
+      "incompleteWindow": 24,
+      "priorPaidCustomer": 10,
+      "fullyRefundedFirst": 8
+    }
+  },
+  "fulfillment": {
+    "candidateCount": 6,
+    "stockSufficient": ["O2001", "O2002", "O2003"],
+    "shortage": ["O2004", "O2006"],
+    "unknown": ["O2005"],
+    "warehouses": {
+      "W1": 2,
+      "W2": 1
+    }
+  }
+}

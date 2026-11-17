@@ -2,118 +2,126 @@
 
 [中文](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/README.md) · [npm](https://www.npmjs.com/package/dsh-database)
 
-Let [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) agents explore database schemas and answer business questions through authorized, read-only queries.
+Let [DeepSeek Harness](https://www.deepseek.com/en/harness/) query authorized databases in plain language. Start with a question, follow the evidence, and keep exploring.
 
 [Scenarios](#scenarios) · [Quick start](#quick-start) · [Capabilities and safety](#capabilities-and-safety) · [Documentation and feedback](#documentation-and-feedback)
 
 ## Scenarios
 
-Three questions, one synthetic PostgreSQL dataset. These are real results from the plugin’s schema inspection and read-only queries.
+Real DSH conversations with synthetic PostgreSQL data (**Chinese UI**). English summaries below.
 
-![Three rotating scenarios: business overview, refund investigation, and schema discovery; static results and a text index follow below](docs/assets/scenarios.en.gif)
+[Read the static guide and full-size frames](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md). GIFs provide an overview; on a phone, open the original frames or download an MP4 to pause and read.
 
-The animation is **a presentation of actual query results, not a UI recording or a new agent conversation**. The plugin retrieves data; the agent and host tools analyze and chart it. There is no charting workbench in this plugin. Read every finding in the text below without waiting for the animation. For the static images and reproduction steps, [read the non-animated version (Chinese)](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/ecommerce/README.md).
+### Debugging: payment succeeded—why hasn't the order updated?
 
-Calculation basis: amounts are grouped by the order payment month. Net revenue means gross sales minus refunds linked to those orders, not refunds occurring in that calendar month.
+Start with order D1001, inspect payment and processing records, then ask: **How many other orders are affected, and do they share the same failure?**
 
-### Business overview: is revenue keeping up with orders?
+The conversation finds six inconsistent orders totaling 1,294 and separates two processing signatures. These records narrow the investigation; they do not prove a code-level root cause.
 
-> Summarize paid orders, gross revenue, and refunds by month. Compare net revenue growth.
+[Static findings and key frame](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md#支付排障-payment-debugging) · [Download MP4](https://github.com/blkpne/dsh-database/raw/refs/heads/preview/readme-scenarios-20261117/docs/assets/demos/scenario-debug.zh.mp4)
 
-January–March orders rise **400 → 500 → 600**, while net revenue rises **CNY 95,000 → 118,750 → 132,000**. March orders grow 20% month over month; net revenue grows only 11.16%.
+![Payment debugging: investigate one order, then follow up on affected orders and processing evidence; Chinese DSH UI](docs/assets/demos/scenario-debug.zh.gif)
 
-[Static business overview](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/assets/scene-overview.en.png)
+### Business exploration: do customers acquired during a promotion come back?
 
-### Investigate an anomaly: where are refunds concentrated?
+Define new customers and a complete 30-day observation window, then ask: **Does the gap between campaign and non-campaign customers remain within each first-purchase category?**
 
-> Break down refunds by month and channel. Separate observed facts from possible causes.
+Each group has 120 customers, with repeat-purchase rates of 30% and 40%. Within categories, both groups reach 20% for beauty and 50% for home. Customer mix affects the aggregate comparison; this does not establish the campaign's causal effect.
 
-Orders paid in February have a **5% refund rate**, versus **12% for March orders**. Paid ads account for **CNY 16,000, or 88.89% of refunds linked to March orders**, with a channel refund rate of **19.05%**. This identifies a place to investigate; it does not establish why customers requested refunds.
+[Static findings and calculation basis](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md#活动复购-customer-retention) · [Download MP4](https://github.com/blkpne/dsh-database/raw/refs/heads/preview/readme-scenarios-20261117/docs/assets/demos/scenario-growth.zh.mp4)
 
-[Static refund investigation](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/assets/scene-refunds.en.png)
+![Retention analysis: define campaign customers and the 30-day window, then compare purchase categories; Chinese DSH UI](docs/assets/demos/scenario-growth.zh.gif)
 
-### Explore an unfamiliar database: which tables should I use?
+### Operations: which orders are late to ship despite available stock?
 
-> Discover orders and refunds, inspect their fields, keys, and comments, then define the calculation.
+Find paid orders unshipped after 48 hours, excluding preorders, refunds, and holds. Then ask: **Does available stock at the assigned warehouse cover every item in each order?**
 
-Inspection reveals `orders` and `refunds`: money is stored in cents; only `status = 'paid'` counts; an order can have several refunds. Aggregate refunds per order before joining to avoid double-counting revenue. The fixture contains **1,560 orders (1,500 paid) and 358 refund records**.
+Of six candidates, three have sufficient stock, two have shortages, and one has missing inventory data. This is a manual review list: a stock snapshot neither proves the delay's cause nor guarantees immediate shipment.
 
-[Static schema discovery](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/assets/scene-schema.en.png) · [Dataset, queries, and reproduction guide](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/ecommerce/README.md)
+[Static review list and key frame](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md#履约核查-fulfillment-review) · [Download MP4](https://github.com/blkpne/dsh-database/raw/refs/heads/preview/readme-scenarios-20261117/docs/assets/demos/scenario-fulfillment.zh.mp4)
 
-For the actual conversation experience, see the [existing agent conversation screenshot](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/assets/agent-analysis.jpg): the agent queries synthetic data through the plugin and charts it using the host's Python / matplotlib tools. The conversation screenshot and the newly arranged result graphics are labeled separately.
+![Fulfillment review: find overdue orders and check every item against available stock in its assigned warehouse; Chinese DSH UI](docs/assets/demos/scenario-fulfillment.zh.gif)
+
+Prefer no animation? Read the summaries above or the [static guide, dataset, and queries](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md), with English summaries. Recorded with DSH 0.2.2-rc.1, plugin 0.1.5, and DeepSeek-V4.1-Flash High. All three schemas are in one database. Clips retain normal speed with waits and some technical retries removed. The plugin retrieves data; the agent and host tools analyze and present it.
 
 ## Quick start
 
-Already using DSH? Choose either installation path below. The GUI instructions target **DSH 0.2.2-rc.1**. See [compatibility](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/compatibility.md#宿主与平台) for Node.js requirements and tested host versions.
+Open DSH, choose one plugin installation path, then connect and authorize a database. You need a reachable database, a read-only account, and a model configured in DSH.
 
 ### Install DSH
 
-If DSH is already open, skip this section and choose either plugin installation path below. Otherwise, install the host first:
-
-```sh
-npm install --global @deepseek-ai/dsh@latest
-```
+Download the desktop app from the [DSH website](https://www.deepseek.com/en/harness/) for macOS (Apple silicon) or Windows (64-bit). Already using DSH? Continue to plugin installation below.
 
 #### Start DSH Web
 
+Alternatively, install Node.js and use the website's Web startup command:
+
 ```sh
-dsh --profile web --host 127.0.0.1 --port 3080 --no-open
+npx @deepseek-ai/dsh web
 ```
 
-Open the login link printed in the terminal. DSH initializes the `web` Profile on first use. Keep the Profile name consistent between installation and startup. On Windows PowerShell, use `npm.cmd` and `dsh.cmd` if needed. `latest` and `next` are separate release channels; this plugin does not require switching channels.
+Open the address shown in the terminal and follow the host's setup prompts. See [compatibility](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/compatibility.md#宿主与平台) for Node.js requirements and tested hosts.
 
 ### Install through the UI (recommended)
 
-1. Open **插件** (Plugins) in the DSH sidebar.
-2. Select **添加插件** (Add plugin), enter the exact package name `dsh-database`, and check its repository and npm source.
-3. Select **安装** (Install), then **立即启用** (Enable now). Follow any host restart prompt.
-4. Once **数据库** (Database) appears in the sidebar, continue with connection setup below.
+1. Open **Plugins → Add plugin** in the DSH sidebar.
+2. Enter `dsh-database`, check the package name and source, then select **Install**.
+3. Select **Enable now** when installation finishes. Follow any host restart prompt.
 
-Review the **version shown** on the completion screen. If it differs from expectations, use the host’s installation log to verify the actual version. The host’s release-age policy may delay a newly published version. If inspection and installation report different versions, follow the host’s guidance; do not blindly approve dependency scripts or weaken installation policy.
+![Add plugin input form showing dsh-database before installation; Chinese DSH UI](docs/assets/demos/plugin-install.png)
 
-This path does not require a plugin index. **发现** (Discover) belongs to the experimental custom plugin index feature and needs a trusted index source. DSH ships with no default index, so a fresh installation is not guaranteed to find this package through search. [Official installation guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/packages/client/ui-plugin-manager/README.md)
+In this recording, GUI installation stopped at the `oracledb` script-approval step; approval was not granted. The CLI path below succeeded separately with `--ignore-scripts`. [View the actual state after CLI installation](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/assets/demos/plugin-installed.png). The image above shows GUI input, not a completed GUI installation.
 
-### Install through the CLI
+These instructions target DSH 0.2.2-rc.1 and do not require a plugin index. **Discover** needs the experimental custom index feature and a trusted source; a fresh installation may not find this plugin through search. [Official installation guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/packages/client/ui-plugin-manager/README.md)
 
-Stop the running `web` Profile first:
+### Install through the CLI (optional)
+
+These commands target the Web `web` Profile and are an alternative to GUI installation. If `dsh` is unavailable, first run `npm install --global @deepseek-ai/dsh@latest`.
+
+Stop the running `web` Profile, then install the plugin and restart that same Profile:
 
 ```sh
 dsh plugin --profile web add dsh-database@latest --ignore-scripts
+dsh --profile web --host 127.0.0.1 --port 3080 --no-open
 ```
 
-This installs the built package from npm; no repository clone or local build is needed. The same CLI command updates the plugin. Restart the same Profile afterward. GUI and CLI installation are alternatives, not two required steps.
+Open the login link printed in the terminal. Keep any custom Profile name and startup options consistent. Windows PowerShell users can use `npm.cmd` / `dsh.cmd`.
 
 ### Connect, save, and ask your first question
 
-1. Open **数据库** (Database). Enter the address, database, and a read-only account. For remote services, require TLS under Advanced settings; see [private CA configuration](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#tls-连接).
-2. Select **测试连接** (Test connection), then **保存** (Save). Testing does not save settings or enable agent access.
-3. Review **授权规则** (Authorization rules), save the session scope and capabilities, then enable **Agent 访问** (Agent access). The default scope is all sessions in this host; narrow it to the task when appropriate.
-4. Send a question in an authorized conversation. The optional first-save guide copies a starter prompt without switching conversations or sending it.
+1. Open **Database** in the sidebar. Enter the address, database, and read-only account. For remote services, require TLS under Advanced settings.
+2. Select **Test connection**, then **Save**. Testing neither saves the configuration nor enables agent access.
+3. Review **Authorization rules**, save the session scope and capabilities, then enable **Agent access**. The default scope is all sessions in this host; narrow it to the task when appropriate.
+4. Ask a question in an authorized conversation. The first-save guide can copy a starter prompt; you choose where to send it.
 
-> Use “Business analytics” to discover accessible tables and inspect the relevant columns. Count the orders and explain which records are included.
+> Use “Business analytics” to inspect accessible tables and relevant columns, then count the orders and explain which records are included.
 
-![Database connection settings: engine, address, authentication, and advanced settings](docs/assets/connection-manager.jpg)
+[Watch the first-connection GIF](https://github.com/blkpne/dsh-database/raw/refs/heads/preview/readme-scenarios-20261117/docs/assets/demos/first-connection.zh.gif) · [Download MP4](https://github.com/blkpne/dsh-database/raw/refs/heads/preview/readme-scenarios-20261117/docs/assets/demos/first-connection.zh.mp4) · [Static setup steps](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/examples/real-scenarios/README.md#首次连接-first-connection)
 
-Configure the model separately under **设置 → 模型** (Settings → Models). A successful database test does not verify model readiness. Results and analysis appear in the conversation; **调用记录** (Call records) shows status and errors. [Full usage guide](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md)
+![Real first-connection form, Chinese DSH UI](docs/assets/demos/first-connection-form.png)
+
+The final 12 seconds of the onboarding clip replay the same saved answer, as labeled in the footage; the answer was not regenerated.
+
+Configure the model separately under **Settings → Models**. A successful database test does not verify model readiness. See the [usage guide](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md) for connection fields, private CAs, and detailed steps.
 
 ## Capabilities and safety
 
-Supports **MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and MongoDB**. Manage connections, discover schemas on demand, authorize selected sessions, allow schema-only access, set call limits, and diagnose duration, errors, and cancellation.
+Supports **MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and MongoDB**. Manage connections, discover schemas, run read-only queries, authorize sessions, set call limits, and inspect diagnostics.
 
-- **Agent access starts disabled.** The plugin provides read-only data access, not database writes, a SQL workbench, result export, or SSH tunnels. Use read-only database accounts and appropriate views or permissions. Session authorization does not replace database permissions.
-- **Choose connection security explicitly.** New Web connections do not require encryption by default; this is not a prefer-TLS mode. See the [per-driver TLS behavior](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#tls-连接). Existing settings are preserved. Credentials use DSH's credentials service; its default local storage does not promise encryption at rest.
-- **Limit returned data.** Query results enter the agent context and may be retained by the host or sent to the configured model service. Plugin call records omit SQL, parameters, and business rows, but other layers can still process that data. Prefer database-side aggregation. Disabling access cannot retract earlier results. [Data handling details](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#查询数据如何使用)
+- **Agent access starts disabled.** You can allow schema discovery alone. Use read-only database accounts and database permissions as well. The plugin provides neither database writes nor a charting workbench.
+- **Choose TLS for your environment.** New Web connections do not require encryption by default; this is not a prefer-TLS mode. Existing settings are preserved. [Driver behavior and certificates](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#tls-连接)
+- **Limit the data returned.** Results enter the agent context and may be retained by the host or sent to your configured model service. DSH manages credentials; default local storage does not promise encryption at rest. [Data and credential handling](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#查询数据如何使用)
 
 ## Troubleshooting
 
-If pnpm is missing, follow the host's prompt; the CLI option is `npm install --global pnpm@latest`. If Database is absent, check the active Profile, enabled state, and restart prompt. If the agent cannot see tools, check access and saved authorization; schema-only mode does not expose queries. See [troubleshooting](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#故障排查).
+If Database is absent, check the installed Profile, enabled state, and restart prompt. If the agent cannot see tools, check access and saved authorization. For missing pnpm, follow the host's prompt; the CLI option is `npm install --global pnpm@latest`. [Version, installation, and connection troubleshooting](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md#故障排查)
 
 ## Documentation and feedback
 
 The detailed guides are currently in Chinese.
 
-[Usage and maintenance](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md) · [Tool reference](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/reference.md) · [Compatibility and coverage](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/compatibility.md) · [Contributing](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/CONTRIBUTING.md) · [Changelog](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/CHANGELOG.md)
+[Usage guide](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/usage.md) · [Tool reference](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/reference.md) · [Compatibility](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/docs/compatibility.md) · [Contributing](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/CONTRIBUTING.md) · [Changelog](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/CHANGELOG.md)
 
-Report issues and requests through [GitHub Issues](https://github.com/blkpne/dsh-database/issues/new/choose), with versions, a minimal reproduction, and redacted errors. Do not attach credentials or business data. Follow the [security reporting guide](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/SECURITY.md) for vulnerabilities.
+Report issues or suggestions through [GitHub Issues](https://github.com/blkpne/dsh-database/issues/new/choose), with versions, reproduction steps, and redacted errors. Use the [security reporting instructions](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/SECURITY.md) for vulnerabilities.
 
-Maintained by [blkpne](https://github.com/blkpne). Licensed under [MIT](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/LICENSE).
+[MIT](https://github.com/blkpne/dsh-database/blob/preview/readme-scenarios-20261117/LICENSE) · Maintained by [blkpne](https://github.com/blkpne)

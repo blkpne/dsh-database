@@ -16,6 +16,7 @@ import {
 import { QueryRunner } from '../../src/query.js';
 import { config } from './fixtures.js';
 import { exerciseEcommerceExample } from './ecommerce.js';
+import { exerciseRealScenarios } from './real-scenarios.js';
 
 const { values } = parseArgs({
   options: {
@@ -125,6 +126,7 @@ if (values.help) {
               await exerciseOracleMetadata(instance);
               await exerciseOracleCancellation(instance);
               await exerciseEcommerceExample(instance);
+              await exerciseRealScenarios(instance);
               phase = 'cleanup';
             },
             { signal: controller.signal, timeoutMs: timeout * 1000 },
@@ -139,7 +141,11 @@ if (values.help) {
           if (error instanceof CommandFailure) console.error(error.message);
           const location = String(error.stack)
             .split('\n')
-            .find((line) => /test[\\/]docker[\\/](scenarios|permissions)\.ts:\d+:\d+/.test(line));
+            .find((line) =>
+              /test[\\/]docker[\\/](scenarios|permissions|ecommerce|real-scenarios)\.ts:\d+:\d+/.test(
+                line,
+              ),
+            );
           if (location) console.error(location.trim());
         }
       }
