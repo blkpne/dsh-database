@@ -61,7 +61,7 @@ npm run test:pack -- --dsh 0.2.1-rc.2
 dsh plugin --profile web add "/absolute/path/to/package.tgz" --ignore-scripts
 ```
 
-安装后按 [README](README.md#2-启动-web) 启动 Web。
+安装后按 [README](README.md#启动-web) 启动 Web。
 
 ## 提交修改
 

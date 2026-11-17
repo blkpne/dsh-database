@@ -20,6 +20,8 @@
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
+    "locale/en.json",
+    "locale/zh.json",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/reference.md",
@@ -32,7 +34,15 @@
     "CHANGELOG.md",
     "LICENSE",
     "docs/assets/connection-manager.jpg",
-    "docs/assets/agent-analysis.jpg"
+    "docs/assets/agent-analysis.jpg",
+    "docs/assets/scenarios.zh.gif",
+    "docs/assets/scenarios.en.gif",
+    "docs/assets/scene-overview.zh.png",
+    "docs/assets/scene-refunds.zh.png",
+    "docs/assets/scene-schema.zh.png",
+    "docs/assets/scene-overview.en.png",
+    "docs/assets/scene-refunds.en.png",
+    "docs/assets/scene-schema.en.png"
   ],
   "engines": {
     "node": ">=22.19.0",

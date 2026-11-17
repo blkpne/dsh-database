@@ -52,6 +52,8 @@ for (const file of [
   'cordis.patch.yml',
   'README.md',
   'README.en.md',
+  'locale/en.json',
+  'locale/zh.json',
   'CONTRIBUTING.md',
   'SECURITY.md',
   'docs/reference.md',
@@ -63,6 +65,14 @@ for (const file of [
   'docs/releasing.md',
   'docs/assets/connection-manager.jpg',
   'docs/assets/agent-analysis.jpg',
+  'docs/assets/scenarios.zh.gif',
+  'docs/assets/scenarios.en.gif',
+  'docs/assets/scene-overview.zh.png',
+  'docs/assets/scene-refunds.zh.png',
+  'docs/assets/scene-schema.zh.png',
+  'docs/assets/scene-overview.en.png',
+  'docs/assets/scene-refunds.en.png',
+  'docs/assets/scene-schema.en.png',
   'LICENSE',
   'CHANGELOG.md',
   'package.json',
@@ -75,10 +85,19 @@ function checkExport(value) {
   else for (const nested of Object.values(value)) checkExport(nested);
 }
 checkExport(pkg.exports);
+for (const language of ['en', 'zh']) {
+  const detail = JSON.parse(readFileSync(`locale/${language}.json`, 'utf8')).meta.detail;
+  assert(files.has(detail), `Missing ${language} detail document: ${detail}`);
+}
 assert(files.has(pkg.dsh.bundle.patch.replace(/^\.\//, '')), 'Missing bundle patch');
+// The supported DSH detail renderer caps each local image at 5 MiB by default.
+for (const file of files) {
+  if (file.startsWith('docs/assets/'))
+    assert(readFileSync(file).byteLength < 5 * 1024 * 1024, `Detail image too large: ${file}`);
+}
 for (const file of files)
   assert(
-    /^(dist\/.*\.(js|d\.ts)|docs\/(usage|reference|compatibility|releasing)\.md|docs\/assets\/(connection-manager|agent-analysis)\.jpg|docs\/examples\/ecommerce\/(README\.md|seed\.sql|queries\.sql)|SECURITY\.md|package\.json|README(?:\.en)?\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|cordis\.patch\.yml)$/.test(
+    /^(dist\/.*\.(js|d\.ts)|docs\/(usage|reference|compatibility|releasing)\.md|docs\/assets\/((connection-manager|agent-analysis)\.jpg|scenarios\.(zh|en)\.gif|scene-(overview|refunds|schema)\.(zh|en)\.png)|docs\/examples\/ecommerce\/(README\.md|seed\.sql|queries\.sql)|locale\/(en|zh)\.json|SECURITY\.md|package\.json|README(?:\.en)?\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|cordis\.patch\.yml)$/.test(
       file,
     ) && !/(^|\/)(node_modules|test-results|\.env|connections|credentials)(\/|\.|$)/.test(file),
     `Private/test file packed: ${file}`,

@@ -222,7 +222,7 @@ MySQL、MariaDB、PostgreSQL、Oracle 使用数据库只读事务；MongoDB 应�
 dsh plugin --profile web add dsh-database@latest --ignore-scripts
 ```
 
-重新按 [README](../README.md#2-启动-web) 启动 Web，检查连接、授权和一次只读查询。使用其他 Profile 时，将命令中的 `web` 替换为对应名称。
+重新按 [README](../README.md#启动-web) 启动 Web，检查连接、授权和一次只读查询。使用其他 Profile 时，将命令中的 `web` 替换为对应名称。
 
 ### 卸载插件
 
