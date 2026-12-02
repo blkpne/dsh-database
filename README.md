@@ -4,7 +4,7 @@
 
 在 DeepSeek Harness（DSH）对话里用自然语言查数据库。Agent 可以查看已授权连接的表或集合结构，运行只读查询。你可以根据结果继续追问。
 
-![在 DeepSeek Harness 中提问，Agent 调用 dsh-database 只读查询。结尾用条形图对比活动新客和同期非活动新客的 30 天复购率，并附上会话中的原始结果表。](docs/assets/scenarios.zh.gif)
+![用户用自然语言提问，Agent 调用 dsh-database 查询订单和退款。条形图对比两组新客的 30 天复购率，随后镜头拉回 DeepSeek Harness 完整窗口，显示原始结果表和 Agent 的结论。](docs/assets/scenarios.zh.gif)
 
 在这组 PostgreSQL 合成订单中，活动新客的 30 天复购率为 30%（36/120），同期非活动新客为 40%（48/120）。演示重现了提问过程，并回放了实际的工具调用和结果。[示例数据与 SQL](https://github.com/blkpne/dsh-database/tree/preview/readme-scenarios-20261117/docs/examples/real-scenarios)
 
