@@ -23,7 +23,7 @@ Payment debugging expands from one stale order to six affected orders with two p
 
 以下为真实中文 DSH 页面关键帧，文字摘要可直接阅读，无需等待 GIF。The frames below are from the real Chinese DSH UI; each section includes an English summary. Recordings use synthetic PostgreSQL data, DSH 0.2.2-rc.1, dsh-database 0.1.5, and DeepSeek-V4.1-Flash High.
 
-录像保留正常播放速度，剪去等待、设置和部分技术重试；未重建界面或改写模型回答。业务探索中的一次结构查询被拒后，模型恢复并继续；精剪不等于零错误、零配置或固定耗时承诺。
+本页的长版录像保留正常播放速度，剪去等待、设置和部分技术重试。业务探索中，模型在一次结构查询被拒后继续完成了分析。
 
 ### 支付排障 Payment debugging
 
@@ -43,6 +43,10 @@ Six stale orders have two processing signatures. Five show a failed update follo
 ![支付异常对话关键帧：渠道与应用版本范围表](../../assets/demos/debug-evidence.png)
 
 ### 活动复购 Customer retention
+
+首页短片取自这次中文 DSH 会话。输入框和工具调用过程来自原始录屏。问题气泡、查询细节和结果表取自同一会话的高清回放。大字号标题和订单、退款的状态说明为剪辑标注。较长版本还包含按首购品类的追问。
+
+The short demo combines the original input and query footage with high-resolution views of the saved message, tool calls, and result table. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
 
 活动组与同期非活动新客各 120 人，30 天复购分别为 36 人与 48 人。首次支付、退款、随访窗口与首购品类口径见上文。
 

@@ -88,7 +88,7 @@ PR 描述应让维护者理解**原问题、修改后的行为、验证结果与
 
 ## 本地 Web 开发
 
-先安装 DSH CLI（`npm install --global @deepseek-ai/dsh@latest`），再在项目目录运行；CLI 还需 pnpm 可用，缺失时按 [README 排障说明](README.md#遇到问题)安装：
+先安装 DSH CLI（`npm install --global @deepseek-ai/dsh@latest`），再在项目目录运行；CLI 还需 pnpm 可用，缺失时按 [README 命令行安装说明](README.md#命令行安装可选)安装：
 
 ```sh
 npm run dev:web -- --no-open
