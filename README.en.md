@@ -4,9 +4,9 @@
 
 Ask questions about your database in DeepSeek Harness (DSH). In an authorized conversation, the agent can inspect tables or collections, run read-only queries, and answer follow-up questions using the results.
 
-![DSH compares 30-day repeat purchase rates for new customers. The campaign group had a 30% repeat rate and the comparison group had a 40% repeat rate.](docs/assets/scenarios.en.gif)
+![A user asks a question in DeepSeek Harness. The agent runs read-only queries with the dsh-database plugin and returns the 30-day repeat rates in the same chat.](docs/assets/scenarios.en.gif)
 
-In this synthetic PostgreSQL dataset, 36 of 120 new campaign customers (30%) bought again within 30 days, compared with 48 of 120 other new customers (40%) from the same period. The Chinese DSH recording has English annotations and omits the wait. [Sample data and SQL](https://github.com/blkpne/dsh-database/tree/preview/readme-scenarios-20261117/docs/examples/real-scenarios).
+In this synthetic PostgreSQL dataset, 36 of 120 new campaign customers (30%) bought again within 30 days, compared with 48 of 120 other new customers (40%) from the same period. The demo shows the original prompt and replays the actual tool calls and results, with English captions. [Sample data and SQL](https://github.com/blkpne/dsh-database/tree/preview/readme-scenarios-20261117/docs/examples/real-scenarios).
 
 Supports **MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and MongoDB**.
 
