@@ -44,9 +44,9 @@ Six stale orders have two processing signatures. Five show a failed update follo
 
 ### 活动复购 Customer retention
 
-首页短片取自这次中文 DSH 会话。输入框和工具调用过程来自原始录屏。问题气泡、查询细节和结果表取自同一会话的高清回放。大字号标题和订单、退款的状态说明为剪辑标注。较长版本还包含按首购品类的追问。
+首页短片取自这次中文 DSH 会话。输入框和工具调用过程来自原始录屏。查询细节和结果表取自同一会话的高清回放。大字号标题和订单、退款的状态说明为剪辑标注。较长版本还包含按首购品类的追问。
 
-The short demo combines the original input and query footage with high-resolution views of the saved message, tool calls, and result table. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
+The short demo combines the original input and query footage with high-resolution views of the tool calls and result table from the same session. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
 
 活动组与同期非活动新客各 120 人，30 天复购分别为 36 人与 48 人。首次支付、退款、随访窗口与首购品类口径见上文。
 
