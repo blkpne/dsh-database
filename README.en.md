@@ -4,9 +4,9 @@
 
 Ask questions about your database in DeepSeek Harness (DSH). In an authorized conversation, the agent can inspect tables or collections, run read-only queries, and answer follow-up questions using the results.
 
-![A user asks a question in plain language. The agent queries orders and refunds with dsh-database. A bar chart compares 30-day repeat purchase rates and stays visible above the full DeepSeek Harness window as the view pulls back to show the original chat table.](docs/assets/scenarios.en.gif)
+![The agent queries orders and refunds with dsh-database. When the user asks for a chart, the agent includes the repeat purchase comparison in its reply. The camera pulls back from the chart to show the full DeepSeek Harness chat.](docs/assets/scenarios.en.gif)
 
-In this synthetic PostgreSQL dataset, 36 of 120 new campaign customers (30%) bought again within 30 days, compared with 48 of 120 other new customers (40%) from the same period. The demo shows the original prompt and replays the actual tool calls and results, with English captions. [Sample data and SQL](https://github.com/blkpne/dsh-database/tree/preview/readme-scenarios-20261117/docs/examples/real-scenarios).
+In this synthetic PostgreSQL dataset, 36 of 120 new campaign customers (30%) bought again within 30 days, compared with 48 of 120 other new customers (40%) from the same period. The demo recreates the original prompt, replays the read-only queries, and shows the chart the agent generated in response to a follow-up. [Sample data and SQL](https://github.com/blkpne/dsh-database/tree/preview/readme-scenarios-20261117/docs/examples/real-scenarios).
 
 Supports **MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and MongoDB**.
 

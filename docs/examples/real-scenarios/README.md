@@ -44,9 +44,9 @@ Six stale orders have two processing signatures. Five show a failed update follo
 
 ### 活动复购 Customer retention
 
-首页短片从 DeepSeek Harness 完整窗口开始，在输入框中重现原始问题，再放大这次会话中的只读工具调用。条形图按会话结果绘制，下方保留原表，方便核对两组的样本数和复购人数。镜头拉远时，图表收拢到完整窗口上方，可以同时看到两组复购率和 Agent 在会话中给出的结论。较长版本还包含按首购品类的追问。
+首页短片在 DeepSeek Harness 输入框中重现原始问题，并回放已保存会话中的只读查询。为了展示绘图过程，我们在该会话的隔离副本中继续追问。Agent 用 Matplotlib 将两组复购率画成条形图，并把生成的 PNG 嵌入回复。结果特写和最后的完整窗口取自这条回复。较长版本还包含按首购品类的追问。
 
-The short demo opens in the full DeepSeek Harness window with the original prompt re-entered, then zooms in on the saved session’s read-only tool calls. The bar chart was drawn for the demo using the query results. The original chat table below it shows the customer and repeat buyer counts for both groups. As the view pulls back, the chart settles above the full window so both rates stay visible alongside the agent’s conclusion. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
+The short demo recreates the original prompt in DeepSeek Harness and replays the saved session’s read-only queries. We asked for a chart in an isolated copy of that conversation. The agent used Matplotlib to plot both repeat purchase rates and embedded the resulting PNG in its reply. Both the close-up and the final full-window shot come from that reply. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
 
 活动组与同期非活动新客各 120 人，30 天复购分别为 36 人与 48 人。首次支付、退款、随访窗口与首购品类口径见上文。
 
