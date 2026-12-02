@@ -44,9 +44,9 @@ Six stale orders have two processing signatures. Five show a failed update follo
 
 ### 活动复购 Customer retention
 
-首页短片先展示 DeepSeek Harness 的完整窗口，开场在输入框中重现了这次会话的原始问题。随后放大的只读工具调用和复购结果表均取自同一份真实会话记录。较长版本还包含按首购品类的追问。
+首页短片从 DeepSeek Harness 完整窗口开始，在输入框中重现原始问题，再放大这次会话中的只读工具调用。结尾的条形图按会话结果绘制，下方保留原表，方便核对两组的样本数和复购人数。较长版本还包含按首购品类的追问。
 
-The short demo opens in the full DeepSeek Harness window with the original prompt re-entered. It then zooms in on the read-only tool calls and result table from that saved session. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
+The short demo opens in the full DeepSeek Harness window with the original prompt re-entered, then zooms in on the saved session’s read-only tool calls. The closing bar chart was drawn for the demo using the query results. The original chat table below it shows the customer and repeat buyer counts for both groups. The longer edit includes the follow-up by product category. [观看较长版 / Watch the longer edit](../../assets/demos/scenario-growth.zh.mp4)
 
 活动组与同期非活动新客各 120 人，30 天复购分别为 36 人与 48 人。首次支付、退款、随访窗口与首购品类口径见上文。
 
